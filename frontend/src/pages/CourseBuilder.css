@@ -1,0 +1,53 @@
+.cb-page { background: var(--clr-bg); min-height: 100vh; }
+.cb-header { background: white; border-bottom: 1px solid var(--clr-border); padding: var(--space-5) 0; }
+.cb-header-inner { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
+.cb-header h1 { font-size: var(--text-2xl); }
+.cb-steps-bar { background: white; border-bottom: 1px solid var(--clr-border); padding: var(--space-4) 0; }
+.cb-steps { display: flex; align-items: center; gap: 0; position: relative; }
+.cb-steps-line { position: absolute; top: 50%; left: 0; right: 0; height: 2px; background: var(--clr-border); z-index: 0; pointer-events: none; }
+.cb-step { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-5); position: relative; z-index: 1; background: white; cursor: pointer; transition: var(--transition-fast); }
+.cb-step-num { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--clr-border-dark); display: flex; align-items: center; justify-content: center; font-size: var(--text-sm); font-weight: var(--fw-semibold); color: var(--clr-muted); background: white; transition: var(--transition-fast); flex-shrink: 0; }
+.cb-step span { font-size: var(--text-sm); font-weight: var(--fw-medium); color: var(--clr-muted); white-space: nowrap; }
+.cb-step--active .cb-step-num { background: var(--clr-primary); border-color: var(--clr-primary); color: white; }
+.cb-step--active span { color: var(--clr-primary); font-weight: var(--fw-semibold); }
+.cb-step--done .cb-step-num { background: var(--clr-success); border-color: var(--clr-success); color: white; }
+.cb-step--done span { color: var(--clr-success); }
+.cb-body { display: grid; grid-template-columns: 1fr 260px; gap: var(--space-8); padding: var(--space-8) 0 var(--space-16); align-items: flex-start; }
+.cb-main { display: flex; flex-direction: column; gap: var(--space-5); }
+.cb-section-card { background: white; border: 1px solid var(--clr-border); border-radius: var(--radius-xl); padding: var(--space-7); display: flex; flex-direction: column; gap: var(--space-6); }
+.cb-section-card h2 { font-size: var(--text-xl); }
+.cb-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-5); }
+.cb-list-section { display: flex; flex-direction: column; gap: var(--space-3); border-top: 1px solid var(--clr-border); padding-top: var(--space-5); }
+.cb-list-header { display: flex; align-items: center; justify-content: space-between; }
+.cb-list-header h3 { font-size: var(--text-base); font-weight: var(--fw-semibold); }
+.cb-list-item { display: flex; gap: var(--space-3); align-items: center; }
+.cb-curriculum-header { display: flex; align-items: center; justify-content: space-between; }
+.cb-sec-block { border: 1px solid var(--clr-border); border-radius: var(--radius-lg); overflow: hidden; }
+.cb-sec-header { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-5); background: var(--clr-surface); }
+.cb-sec-title-input { font-weight: var(--fw-semibold); }
+.cb-lessons { padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
+.cb-lesson-row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); background: var(--clr-surface); border: 1px solid var(--clr-border); border-radius: var(--radius); }
+.cb-lesson-type-icon { font-size: 1rem; flex-shrink: 0; width: 24px; text-align: center; }
+.cb-preview-toggle { display: flex; align-items: center; gap: 6px; font-size: var(--text-xs); color: var(--clr-muted); white-space: nowrap; cursor: pointer; }
+.cb-empty-lessons { text-align: center; padding: var(--space-5); color: var(--clr-muted); font-size: var(--text-sm); }
+.cb-upload-zone { border: 2px dashed var(--clr-primary-border); border-radius: var(--radius-xl); padding: var(--space-10); display: flex; flex-direction: column; align-items: center; gap: var(--space-3); background: var(--clr-primary-bg); cursor: pointer; transition: var(--transition-fast); }
+.cb-upload-zone:hover { border-color: var(--clr-primary); }
+.cb-upload-zone h4 { font-size: var(--text-base); }
+.cb-file-input { display: none; }
+.cb-info-box { display: flex; align-items: flex-start; gap: var(--space-3); background: var(--clr-primary-bg); border: 1px solid var(--clr-primary-border); border-radius: var(--radius-lg); padding: var(--space-4); }
+.cb-publish-section { align-items: center; text-align: center; }
+.cb-publish-icon { width: 96px; height: 96px; background: var(--clr-primary-bg); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--clr-primary); }
+.cb-checklist { display: flex; flex-direction: column; gap: var(--space-3); width: 100%; max-width: 400px; }
+.cb-checklist-item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--clr-surface); border: 1px solid var(--clr-border); border-radius: var(--radius); font-size: var(--text-sm); color: var(--clr-muted); }
+.cb-checklist-item.done { background: #ECFDF5; border-color: #A7F3D0; color: #065F46; }
+.cb-check-icon { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--clr-border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.cb-checklist-item.done .cb-check-icon { background: var(--clr-success); border-color: var(--clr-success); color: white; }
+.cb-nav-btns { display: flex; align-items: center; gap: var(--space-4); }
+.cb-tips { position: sticky; top: calc(var(--navbar-height) + var(--space-6)); }
+.cb-tips-card { background: linear-gradient(135deg, var(--clr-primary-bg), white); border: 1px solid var(--clr-primary-border); border-radius: var(--radius-xl); padding: var(--space-5); }
+.cb-tips-card h4 { font-size: var(--text-sm); font-weight: var(--fw-semibold); margin-bottom: var(--space-4); color: var(--clr-primary-dark); }
+.cb-tips-list { display: flex; flex-direction: column; gap: var(--space-3); padding-left: var(--space-4); }
+.cb-tips-list li { font-size: var(--text-sm); color: var(--clr-text-secondary); line-height: 1.6; position: relative; }
+.cb-tips-list li::before { content: '→'; position: absolute; left: -1.25rem; color: var(--clr-primary); }
+@media(max-width:1024px){.cb-body{grid-template-columns:1fr}.cb-tips{display:none}}
+@media(max-width:640px){.cb-form-grid{grid-template-columns:1fr}.cb-lesson-row{flex-wrap:wrap}}

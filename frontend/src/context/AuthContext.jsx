@@ -1,0 +1,128 @@
+import React, { createContext, useContext, useState, useEffect } from 'react';
+
+const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  // Initialize user on mount if token exists
+  useEffect(() => {
+    const initAuth = async () => {
+      const token = localStorage.getItem('lms_token');
+      if (token) {
+        try {
+          const res = await fetch('/api/auth/me', {
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          const data = await res.json();
+          if (data.success) {
+            setUser(data.data);
+          } else {
+            localStorage.removeItem('lms_token');
+          }
+        } catch (err) {
+          console.error('Failed to init auth:', err);
+        }
+      }
+      setLoading(false);
+    };
+    initAuth();
+  }, []);
+
+  const login = async (email, password) => {
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      
+      if (data.success) {
+        localStorage.setItem('lms_token', data.data.token);
+        setUser(data.data.user);
+        setLoading(false);
+        return { success: true, user: data.data.user };
+      } else {
+        setLoading(false);
+        return { success: false, error: data.error || data.message || 'Invalid email or password.' };
+      }
+    } catch (err) {
+      setLoading(false);
+      return { success: false, error: 'Network error. Please try again later.' };
+    }
+  };
+
+  const loginWithGoogle = async (googleData) => {
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/google', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(googleData)
+      });
+      const data = await res.json();
+      
+      if (data.success) {
+        localStorage.setItem('lms_token', data.data.token);
+        setUser(data.data.user);
+        setLoading(false);
+        return { success: true, user: data.data.user };
+      } else {
+        setLoading(false);
+        return { success: false, error: data.error || data.message || 'Google Auth failed.' };
+      }
+    } catch (err) {
+      setLoading(false);
+      return { success: false, error: 'Network error. Please try again later.' };
+    }
+  };
+
+  const register = async (userData) => {
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(userData)
+      });
+      const data = await res.json();
+      
+      if (data.success) {
+        localStorage.setItem('lms_token', data.data.token);
+        setUser(data.data.user);
+        setLoading(false);
+        return { success: true, user: data.data.user };
+      } else {
+        setLoading(false);
+        return { success: false, error: data.message || 'Registration failed.' };
+      }
+    } catch (err) {
+      setLoading(false);
+      return { success: false, error: 'Network error. Please try again later.' };
+    }
+  };
+
+  const logout = () => {
+    setUser(null);
+    localStorage.removeItem('lms_token');
+  };
+
+  const updateUser = (updates) => {
+    setUser(prev => prev ? { ...prev, ...updates } : null);
+  };
+
+  return (
+    <AuthContext.Provider value={{ user, loading, login, loginWithGoogle, register, logout, updateUser, isAuthenticated: !!user }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export const useAuth = () => {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
+  return ctx;
+};

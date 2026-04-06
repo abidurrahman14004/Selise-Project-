@@ -1,0 +1,126 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-arm64-openssl-3.0.x", "linux-musl-arm64-openssl-3.0.x", "debian-openssl-3.0.x"]
+}
+
+enum Role {
+  STUDENT
+  INSTRUCTOR
+  ADMIN
+}
+
+enum ContentType {
+  VIDEO
+  TEXT
+  QUIZ
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(STUDENT)
+  firstName    String
+  lastName     String
+  bio          String?
+  avatarURL    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  enrollments  Enrollment[]
+  certificates Certificate[]
+  courses      Course[]         @relation("InstructorCourses")
+  progress     LessonProgress[]
+}
+
+model Course {
+  id            String   @id @default(uuid())
+  title         String
+  slug          String?
+  description   String
+  thumbnailURL  String?
+  price         Float    @default(0.0)
+  originalPrice Float?
+  rating        Float?   @default(0)
+  reviewCount   Int      @default(0)
+  totalDuration String?
+  level         String?  @default("All Levels")
+  category      String?  @default("Development")
+  tags          String[] @default([])
+  whatYouLearn  String[] @default([])
+  curriculum    Json?    @default("[]")
+  isPublished   Boolean  @default(false)
+  instructorId  String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  instructor   User          @relation("InstructorCourses", fields: [instructorId], references: [id])
+  lessons      Lesson[]
+  enrollments  Enrollment[]
+  certificates Certificate[]
+}
+
+model Lesson {
+  id          String      @id @default(uuid())
+  courseId    String
+  title       String
+  description String?
+  videoURL    String?
+  orderIndex  Int
+  duration    Int?
+  contentType ContentType @default(VIDEO)
+  content     String?
+  isPublished Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  course   Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  progress LessonProgress[]
+
+  @@unique([courseId, orderIndex])
+}
+
+model Enrollment {
+  id                 String    @id @default(uuid())
+  userId             String
+  courseId           String
+  progressPercentage Float     @default(0.0)
+  isCompleted        Boolean   @default(false)
+  enrolledAt         DateTime  @default(now())
+  completedAt        DateTime?
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+}
+
+model LessonProgress {
+  id          String   @id @default(uuid())
+  userId      String
+  lessonId    String
+  timestamp   Float    @default(0)
+  isCompleted Boolean  @default(false)
+  updatedAt   DateTime @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+}
+
+model Certificate {
+  id               String   @id @default(uuid())
+  userId           String
+  courseId         String
+  issueDate        DateTime @default(now())
+  verificationUUID String   @unique @default(uuid())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+}
