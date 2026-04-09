@@ -1,9 +1,12 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
+import { GoogleOAuthProvider } from '@react-oauth/google';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import Navbar from './components/layout/Navbar';
+import { useAuth } from './context/AuthContext';
+import { getDashboardPath, requiresProfileCompletion, isProfileSetupComplete } from './lib/authRouting';
 
 // Pages
 import LandingPage from './pages/LandingPage';
@@ -27,54 +30,68 @@ import ProfilePage from './pages/ProfilePage';
 import './styles/variables.css';
 import './styles/global.css';
 
+/**
+ * Smart redirect: sends each role to their home dashboard.
+ * Used for the root "/" and catch-all "*" routes when user is logged in.
+ */
+function RoleRedirect() {
+  const { user, isAuthenticated, loading } = useAuth();
+  if (loading) return null;
+  if (!isAuthenticated) return <LandingPage />;
+  if (requiresProfileCompletion(user?.role) && !isProfileSetupComplete(user)) return <Navigate to="/profile?complete=1" replace />;
+  return <Navigate to={getDashboardPath(user?.role)} replace />;
+}
+
 function App() {
   return (
-    <AuthProvider>
-      <CartProvider>
-        <Router>
-          <div className="app">
-            <Navbar />
-            <main className="main-content">
-              <Routes>
-                {/* Public Routes */}
-                <Route path="/" element={<LandingPage />} />
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/register" element={<RegisterPage />} />
-                <Route path="/forgot-password" element={<ForgotPassword />} />
-                <Route path="/courses" element={<CoursesCatalog />} />
-                <Route path="/courses/:id" element={<CourseDetail />} />
-                <Route path="/cart" element={<CartPage />} />
+    <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID || ''}>
+      <AuthProvider>
+        <CartProvider>
+          <Router>
+            <div className="app">
+              <Navbar />
+              <main className="main-content">
+                <Routes>
+                  {/* Public Routes */}
+                  <Route path="/" element={<RoleRedirect />} />
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/register" element={<RegisterPage />} />
+                  <Route path="/forgot-password" element={<ForgotPassword />} />
+                  <Route path="/courses" element={<CoursesCatalog />} />
+                  <Route path="/courses/:id" element={<CourseDetail />} />
+                  <Route path="/cart" element={<CartPage />} />
 
-                {/* Protected Student Routes */}
-                <Route element={<ProtectedRoute role="student" />}>
-                  <Route path="/checkout" element={<CheckoutPage />} />
-                  <Route path="/dashboard" element={<StudentDashboard />} />
-                  <Route path="/learn/:courseId/:lessonId" element={<LessonView />} />
-                  <Route path="/quiz/:courseId" element={<QuizPage />} />
-                  <Route path="/certificate/:id" element={<CertificatePage />} />
-                  <Route path="/profile" element={<ProfilePage />} />
-                </Route>
+                  {/* ── STUDENT routes ── */}
+                  <Route element={<ProtectedRoute allowedRoles={['student', 'instructor']} />}>
+                    <Route path="/dashboard"               element={<StudentDashboard />} />
+                    <Route path="/checkout"                element={<CheckoutPage />} />
+                    <Route path="/learn/:courseId/:lessonId" element={<LessonView />} />
+                    <Route path="/quiz/:courseId"          element={<QuizPage />} />
+                    <Route path="/certificate/:id"        element={<CertificatePage />} />
+                    <Route path="/profile"                element={<ProfilePage />} />
+                  </Route>
 
-                {/* Protected Instructor Routes */}
-                <Route element={<ProtectedRoute role="instructor" />}>
-                  <Route path="/instructor" element={<InstructorDashboard />} />
-                  <Route path="/instructor/course/new" element={<CourseBuilder />} />
-                  <Route path="/instructor/course/:id/edit" element={<CourseBuilder />} />
-                </Route>
+                  {/* ── INSTRUCTOR routes ── */}
+                  <Route element={<ProtectedRoute allowedRoles={['instructor']} />}>
+                    <Route path="/instructor"                     element={<InstructorDashboard />} />
+                    <Route path="/instructor/course/new"          element={<CourseBuilder />} />
+                    <Route path="/instructor/course/:id/edit"     element={<CourseBuilder />} />
+                  </Route>
 
-                {/* Protected Admin Routes */}
-                <Route element={<ProtectedRoute role="admin" />}>
-                  <Route path="/admin" element={<AdminPanel />} />
-                </Route>
+                  {/* ── ADMIN routes ── */}
+                  <Route element={<ProtectedRoute allowedRoles={['admin', 'super_admin']} />}>
+                    <Route path="/admin" element={<AdminPanel />} />
+                  </Route>
 
-                {/* Fallback */}
-                <Route path="*" element={<LandingPage />} />
-              </Routes>
-            </main>
-          </div>
-        </Router>
-      </CartProvider>
-    </AuthProvider>
+                  {/* Fallback — smart redirect per role */}
+                  <Route path="*" element={<RoleRedirect />} />
+                </Routes>
+              </main>
+            </div>
+          </Router>
+        </CartProvider>
+      </AuthProvider>
+    </GoogleOAuthProvider>
   );
 }
 

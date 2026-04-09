@@ -1,8 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Star, Users, Clock, BookOpen, ShoppingCart, CheckCircle } from 'lucide-react';
+import { Users, Clock, BookOpen, ShoppingCart, CheckCircle } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
+import { formatBDT } from '../../lib/currency';
+import { applyCourseImageFallback, getCourseImageSource } from '../../lib/courseArtwork';
 import './CourseCard.css';
 
 export default function CourseCard({ course, compact = false }) {
@@ -21,7 +23,12 @@ export default function CourseCard({ course, compact = false }) {
   return (
     <Link to={`/courses/${course.id}`} className={`course-card${compact ? ' course-card--compact' : ''}`}>
       <div className="course-card__thumb">
-        <img src={course.thumbnail} alt={course.title} loading="lazy" />
+        <img
+          src={getCourseImageSource(course.thumbnail, { title: course.title, category: course.category })}
+          alt={course.title}
+          loading="lazy"
+          onError={event => applyCourseImageFallback(event, { title: course.title, category: course.category })}
+        />
         <span className="course-card__discount">-{discountPct}%</span>
         <div className="course-card__overlay">
           <span className="badge badge-primary">{course.category}</span>
@@ -35,13 +42,8 @@ export default function CourseCard({ course, compact = false }) {
         <p className="course-card__instructor">{course.instructor}</p>
 
         <div className="course-card__rating">
-          <span className="course-card__rating-num">{course.rating}</span>
-          <div className="stars">
-            {[1,2,3,4,5].map(i => (
-              <span key={i} className={`star${i <= Math.round(course.rating) ? '' : ' empty'}`}>★</span>
-            ))}
-          </div>
-          <span className="course-card__review-count">({course.reviews.toLocaleString()})</span>
+          <span className="course-card__rating-num">{Number(course.rating || 0).toFixed(1)}</span>
+          <span className="course-card__review-count">({course.reviews.toLocaleString()} reviews)</span>
         </div>
 
         {!compact && (
@@ -54,16 +56,16 @@ export default function CourseCard({ course, compact = false }) {
 
         <div className="course-card__footer">
           <div className="course-card__pricing">
-            <span className="course-card__price">${course.price}</span>
-            <span className="course-card__original">${course.originalPrice}</span>
+            <span className="course-card__price">{formatBDT(course.price)}</span>
+            <span className="course-card__original">{formatBDT(course.originalPrice)}</span>
           </div>
           {isEnrolled ? (
-            <button className="btn btn-sm" style={{background:'var(--clr-success)',color:'white',border:'none'}} onClick={e=>e.preventDefault()}>
+            <button className="btn btn-sm course-card__action" style={{background:'var(--clr-success)',color:'white',border:'none'}} onClick={e=>e.preventDefault()}>
               <CheckCircle size={13}/> Enrolled
             </button>
           ) : (
             <button
-              className={`btn btn-sm${inCart ? ' btn-outline' : ' btn-primary'}`}
+              className={`btn btn-sm course-card__action${inCart ? ' btn-outline' : ' btn-primary'}`}
               onClick={handleCart}
             >
               <ShoppingCart size={13}/>

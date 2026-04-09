@@ -6,6 +6,16 @@ import {
   GraduationCap, Search, ShoppingCart, Bell, ChevronDown, Menu, X,
   User, BookOpen, Award, LogOut, Settings, LayoutDashboard, BarChart2
 } from 'lucide-react';
+import { GoogleSymbol } from '../../lib/googleIcons';
+import {
+  canAccessLearningWorkspace,
+  getActiveWorkspace,
+  getDashboardPath,
+  getRoleLabel,
+  getWorkspaceLabel,
+  setActiveWorkspace,
+} from '../../lib/authRouting';
+import BrandWordmark from '../ui/BrandWordmark';
 import './Navbar.css';
 
 export default function Navbar() {
@@ -16,6 +26,7 @@ export default function Navbar() {
   const [searchQuery, setSearchQuery] = useState('');
   const [profileOpen, setProfileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [activeWorkspace, setActiveWorkspaceState] = useState('student');
   const profileRef = useRef(null);
 
   useEffect(() => {
@@ -32,6 +43,10 @@ export default function Navbar() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  useEffect(() => {
+    setActiveWorkspaceState(getActiveWorkspace(user?.role));
+  }, [user?.role]);
+
   const handleSearch = (e) => {
     e.preventDefault();
     if (searchQuery.trim()) {
@@ -41,15 +56,25 @@ export default function Navbar() {
   };
 
   const handleLogout = () => { logout(); setProfileOpen(false); navigate('/'); };
+  const handleWorkspaceChange = (workspace) => {
+    const resolvedWorkspace = setActiveWorkspace(user?.role, workspace);
+    setActiveWorkspaceState(resolvedWorkspace);
+    setProfileOpen(false);
+    setMobileOpen(false);
+    navigate(getDashboardPath(user?.role, resolvedWorkspace));
+  };
 
   const getInitials = (name) => name ? name.split(' ').map(n=>n[0]).join('').toUpperCase().slice(0,2) : 'U';
 
-  const getDashboardLink = () => {
-    if (!user) return '/dashboard';
-    if (user.role === 'instructor') return '/instructor';
-    if (user.role === 'admin') return '/admin';
-    return '/dashboard';
-  };
+  const dashboardLink = getDashboardPath(user?.role, activeWorkspace);
+  const canUseLearningWorkspace = canAccessLearningWorkspace(user?.role);
+  const canShop = user && canUseLearningWorkspace;
+  const roleIcon = user?.role === 'super_admin' ? 'shield_person' : user?.role === 'admin' ? 'admin_panel_settings' : user?.role === 'instructor' ? 'co_present' : 'school';
+  const currentDashboardLabel = user?.role === 'super_admin' || user?.role === 'admin'
+    ? 'Admin Panel'
+    : user?.role === 'instructor'
+      ? (activeWorkspace === 'student' ? 'Learning Dashboard' : 'Instructor Dashboard')
+      : 'My Dashboard';
 
   return (
     <nav className={`navbar${scrolled ? ' navbar--scrolled' : ''}`}>
@@ -59,7 +84,7 @@ export default function Navbar() {
           <div className="navbar__logo-icon">
             <GraduationCap size={22} />
           </div>
-          <span className="navbar__logo-text">EduPro<span>LMS</span></span>
+          <BrandWordmark className="navbar__logo-text" />
         </Link>
 
         {/* Search */}
@@ -77,19 +102,34 @@ export default function Navbar() {
         {/* Desktop Nav */}
         <div className="navbar__links">
           <NavLink to="/courses" className={({isActive}) => `navbar__link${isActive ? ' active' : ''}`}>Browse</NavLink>
-          {user?.role === 'instructor' && (
-            <NavLink to="/instructor" className={({isActive}) => `navbar__link${isActive ? ' active' : ''}`}>Teach</NavLink>
-          )}
         </div>
+
+        {user?.role === 'instructor' && (
+          <div className="navbar__workspace-switch" aria-label="Workspace switcher">
+            {['student', 'instructor'].map(workspace => (
+              <button
+                key={workspace}
+                type="button"
+                className={`navbar__workspace-btn${activeWorkspace === workspace ? ' active' : ''}`}
+                onClick={() => handleWorkspaceChange(workspace)}
+              >
+                <GoogleSymbol symbol={workspace === 'student' ? 'school' : 'co_present'} size={16} />
+                {getWorkspaceLabel(workspace)}
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Right Actions */}
         <div className="navbar__actions">
           {user ? (
             <>
-              <Link to="/cart" className="navbar__icon-btn" aria-label="Cart">
-                <ShoppingCart size={20} />
-                {count > 0 && <span className="navbar__badge">{count}</span>}
-              </Link>
+              {canShop && (
+                <Link to="/cart" className="navbar__icon-btn" aria-label="Cart">
+                  <ShoppingCart size={20} />
+                  {count > 0 && <span className="navbar__badge">{count}</span>}
+                </Link>
+              )}
               <Link to="/notifications" className="navbar__icon-btn" aria-label="Notifications">
                 <Bell size={20} />
                 <span className="navbar__badge navbar__badge--dot" />
@@ -106,27 +146,81 @@ export default function Navbar() {
                       <div>
                         <p className="navbar__dropdown-name">{user.name}</p>
                         <p className="navbar__dropdown-email">{user.email}</p>
-                        <span className="badge badge-primary" style={{marginTop:'4px'}}>{user.role}</span>
+                        <span
+                          className="badge"
+                          style={{
+                            marginTop:'4px',
+                        background: user.role==='super_admin' ? '#7C3AED' : user.role==='admin' ? 'var(--clr-danger)' : user.role==='instructor' ? '#5B21B6' : 'var(--clr-primary)',
+                        color:'white'
+                      }}
+                        >
+                          <GoogleSymbol symbol={roleIcon} size={14} style={{ marginRight: 6 }} />
+                          {getRoleLabel(user.role)}
+                        </span>
                       </div>
                     </div>
                     <hr className="divider" />
-                    <Link to={getDashboardLink()} className="navbar__dropdown-item" onClick={() => setProfileOpen(false)}>
-                      <LayoutDashboard size={15} /> Dashboard
+
+                    {/* Role-specific dashboard link */}
+                    <Link to={dashboardLink} className="navbar__dropdown-item" onClick={() => setProfileOpen(false)}>
+                      <LayoutDashboard size={15} /> {currentDashboardLabel}
                     </Link>
-                    <Link to="/profile" className="navbar__dropdown-item" onClick={() => setProfileOpen(false)}>
-                      <User size={15} /> My Profile
-                    </Link>
-                    <Link to="/dashboard" className="navbar__dropdown-item" onClick={() => setProfileOpen(false)}>
-                      <BookOpen size={15} /> My Learning
-                    </Link>
-                    <Link to="/certificate/1" className="navbar__dropdown-item" onClick={() => setProfileOpen(false)}>
-                      <Award size={15} /> Certificates
-                    </Link>
-                    {user.role === 'admin' && (
-                      <Link to="/admin" className="navbar__dropdown-item" onClick={() => setProfileOpen(false)}>
-                        <BarChart2 size={15} /> Admin Panel
-                      </Link>
+
+                    {user.role === 'instructor' && (
+                      <div className="navbar__dropdown-workspaces">
+                        {['student', 'instructor'].map(workspace => (
+                          <button
+                            key={workspace}
+                            type="button"
+                            className={`navbar__dropdown-workspace-btn${activeWorkspace === workspace ? ' active' : ''}`}
+                            onClick={() => handleWorkspaceChange(workspace)}
+                          >
+                            <GoogleSymbol symbol={workspace === 'student' ? 'school' : 'co_present'} size={14} />
+                            {workspace === 'student' ? 'Learning Workspace' : 'Teaching Workspace'}
+                          </button>
+                        ))}
+                      </div>
                     )}
+
+                    {/* Learning links */}
+                    {canUseLearningWorkspace && (
+                      <>
+                        <Link to="/profile" className="navbar__dropdown-item" onClick={() => setProfileOpen(false)}>
+                          <User size={15} /> My Profile
+                        </Link>
+                        <Link to="/dashboard" className="navbar__dropdown-item" onClick={() => setProfileOpen(false)}>
+                          <BookOpen size={15} /> Learning Dashboard
+                        </Link>
+                        <Link to="/certificate/1" className="navbar__dropdown-item" onClick={() => setProfileOpen(false)}>
+                          <Award size={15} /> Certificates
+                        </Link>
+                      </>
+                    )}
+
+                    {/* Instructor-only links */}
+                    {user.role === 'instructor' && (
+                      <>
+                        <Link to="/instructor/course/new" className="navbar__dropdown-item" onClick={() => setProfileOpen(false)}>
+                          <BookOpen size={15} /> Create Course
+                        </Link>
+                        <Link to="/instructor" className="navbar__dropdown-item" onClick={() => setProfileOpen(false)}>
+                          <BarChart2 size={15} /> Revenue &amp; Analytics
+                        </Link>
+                      </>
+                    )}
+
+                    {/* Admin-only links */}
+                    {(user.role === 'admin' || user.role === 'super_admin') && (
+                      <>
+                        <Link to="/admin" className="navbar__dropdown-item" onClick={() => setProfileOpen(false)}>
+                          <BarChart2 size={15} /> Platform Analytics
+                        </Link>
+                        <Link to="/admin" className="navbar__dropdown-item" onClick={() => setProfileOpen(false)}>
+                          <User size={15} /> Manage Users
+                        </Link>
+                      </>
+                    )}
+
                     <hr className="divider" />
                     <Link to="/profile" className="navbar__dropdown-item" onClick={() => setProfileOpen(false)}>
                       <Settings size={15} /> Settings
@@ -160,9 +254,25 @@ export default function Navbar() {
             <input type="text" placeholder="Search courses..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
           </form>
           <NavLink to="/courses" className="navbar__mobile-link" onClick={() => setMobileOpen(false)}>Browse Courses</NavLink>
+          {user?.role === 'instructor' && (
+            <div className="navbar__mobile-workspaces">
+              {['student', 'instructor'].map(workspace => (
+                <button
+                  key={workspace}
+                  type="button"
+                  className={`navbar__workspace-btn${activeWorkspace === workspace ? ' active' : ''}`}
+                  onClick={() => handleWorkspaceChange(workspace)}
+                >
+                  <GoogleSymbol symbol={workspace === 'student' ? 'school' : 'co_present'} size={16} />
+                  {getWorkspaceLabel(workspace)}
+                </button>
+              ))}
+            </div>
+          )}
           {user ? (
             <>
-              <NavLink to={getDashboardLink()} className="navbar__mobile-link" onClick={() => setMobileOpen(false)}>Dashboard</NavLink>
+              {canShop && <NavLink to="/cart" className="navbar__mobile-link" onClick={() => setMobileOpen(false)}>Cart</NavLink>}
+              <NavLink to={dashboardLink} className="navbar__mobile-link" onClick={() => setMobileOpen(false)}>Dashboard</NavLink>
               <NavLink to="/profile" className="navbar__mobile-link" onClick={() => setMobileOpen(false)}>Profile</NavLink>
               <button className="navbar__mobile-link" onClick={handleLogout} style={{textAlign:'left',background:'none',border:'none',width:'100%',color:'var(--clr-danger)'}}>Logout</button>
             </>

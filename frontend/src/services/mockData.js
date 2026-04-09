@@ -184,20 +184,20 @@ export const COURSES = [
 ];
 
 export const CATEGORIES = [
-  { id: 1, name: 'Web Development', icon: '💻', count: 1240, color: '#0EA5E9' },
-  { id: 2, name: 'Data Science', icon: '📊', count: 876, color: '#8B5CF6' },
-  { id: 3, name: 'Design', icon: '🎨', count: 543, color: '#EC4899' },
-  { id: 4, name: 'Cloud Computing', icon: '☁️', count: 421, color: '#06B6D4' },
-  { id: 5, name: 'Backend Dev', icon: '⚙️', count: 689, color: '#10B981' },
-  { id: 6, name: 'Marketing', icon: '📢', count: 312, color: '#F59E0B' },
-  { id: 7, name: 'Mobile Dev', icon: '📱', count: 478, color: '#EF4444' },
-  { id: 8, name: 'Cybersecurity', icon: '🔒', count: 234, color: '#6366F1' },
+  { id: 1, name: 'Web Development', icon: 'terminal', count: 1240, color: '#0EA5E9' },
+  { id: 2, name: 'Data Science', icon: 'query_stats', count: 876, color: '#8B5CF6' },
+  { id: 3, name: 'Design', icon: 'draw', count: 543, color: '#EC4899' },
+  { id: 4, name: 'Cloud Computing', icon: 'cloud', count: 421, color: '#06B6D4' },
+  { id: 5, name: 'Backend Dev', icon: 'dns', count: 689, color: '#10B981' },
+  { id: 6, name: 'Marketing', icon: 'campaign', count: 312, color: '#F59E0B' },
+  { id: 7, name: 'Mobile Dev', icon: 'smartphone', count: 478, color: '#EF4444' },
+  { id: 8, name: 'Cybersecurity', icon: 'lock', count: 234, color: '#6366F1' },
 ];
 
 export const TESTIMONIALS = [
-  { id: 1, name: 'Priya Sharma', role: 'Frontend Developer at Stripe', avatar: 'PS', text: 'The React bootcamp completely changed my career. I went from a junior developer to landing a job at Stripe in just 8 months. The curriculum is outstanding.', rating: 5 },
-  { id: 2, name: 'Marcus Johnson', role: 'Data Scientist at Google', avatar: 'MJ', text: 'The Python ML course is incredibly comprehensive. Dr. Okonkwo explains complex concepts in a way that makes them click. Worth every penny.', rating: 5 },
-  { id: 3, name: 'Fatima Al-Hassan', role: 'UX Lead at Shopify', avatar: 'FA', text: 'The UI/UX design masterclass is unmatched. I went from zero design experience to building a Figma portfolio that landed me a senior role.', rating: 5 },
+  { id: 1, name: 'Nusrat Jahan', role: 'Frontend Developer at Stripe', avatar: 'NJ', text: 'The React bootcamp completely changed my career. I went from a junior developer to landing a job at Stripe in just 8 months. The curriculum is outstanding.', rating: 5 },
+  { id: 2, name: 'Abidur Rahman', role: 'Data Scientist at Google', avatar: 'AR', text: 'The Python ML course is incredibly comprehensive. Dr. Okonkwo explains complex concepts in a way that makes them click. Worth every penny.', rating: 5 },
+  { id: 3, name: 'Tanvir Hasan', role: 'UX Lead at Shopify', avatar: 'TH', text: 'The UI/UX design masterclass is unmatched. I went from zero design experience to building a Figma portfolio that landed me a senior role.', rating: 5 },
 ];
 
 export const QUIZ_QUESTIONS = [

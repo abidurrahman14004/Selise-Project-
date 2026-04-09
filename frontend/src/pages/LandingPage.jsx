@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, PlayCircle, Star, Users, BookOpen, Award, ChevronRight, CheckCircle } from 'lucide-react';
+import { GoogleSymbol } from '../lib/googleIcons';
 import { COURSES, CATEGORIES, TESTIMONIALS } from '../services/mockData';
 import CourseCard from '../components/course/CourseCard';
 import Footer from '../components/layout/Footer';
@@ -45,7 +46,10 @@ export default function LandingPage() {
         <div className="container hero__inner">
           <div className="hero__content">
             <div className="hero__eyebrow">
-              <span className="badge badge-primary">🚀 New Courses Added Weekly</span>
+              <span className="badge badge-primary">
+                <GoogleSymbol symbol="rocket_launch" size={16} style={{ marginRight: 6 }} />
+                New Courses Added Weekly
+              </span>
             </div>
             <h1 className={`hero__headline ${isAnimating ? 'animate' : ''}`}>
               Learn Without <span className="gradient-text">Limits</span>.
@@ -100,7 +104,7 @@ export default function LandingPage() {
               <div className="hero__image-overlay">
                 <PlayCircle size={56} className="hero__play-icon" />
                 <div className="hero__video-label">
-                  <span>▶ Quick Preview</span>
+                  <span><GoogleSymbol symbol="play_circle" size={16} style={{ marginRight: 6 }} />Quick Preview</span>
                   <span>Interactive Learning Platform</span>
                 </div>
               </div>
@@ -113,15 +117,22 @@ export default function LandingPage() {
       <section className="stats-bar">
         <div className="container stats-bar__inner">
           {[
-            { icon:'🎓', value:'10M+', label:'Active Learners' },
-            { icon:'📚', value:'50K+', label:'Expert Courses' },
-            { icon:'👨‍🏫', value:'3K+', label:'Top Instructors' },
-            { icon:'🏆', value:'4.8★', label:'Average Rating' },
-            { icon:'🌍', value:'180+', label:'Countries Reached' },
+            { icon:'school', value:'10M+', label:'Active Learners' },
+            { icon:'menu_book', value:'50K+', label:'Expert Courses' },
+            { icon:'co_present', value:'3K+', label:'Top Instructors' },
+            { icon:'workspace_premium', value:'4.8', label:'Average Rating', suffix: 'star' },
+            { icon:'public', value:'180+', label:'Countries Reached' },
           ].map(stat => (
             <div key={stat.label} className="stat-item">
-              <span className="stat-icon">{stat.icon}</span>
-              <strong className="stat-value">{stat.value}</strong>
+              <div className="stat-icon-wrap">
+                <GoogleSymbol symbol={stat.icon} size={24} className="stat-icon" filled />
+              </div>
+              <strong className="stat-value">
+                {stat.value}
+                {stat.suffix === 'star' ? (
+                  <GoogleSymbol symbol="star" size={16} className="stat-value-icon" filled />
+                ) : null}
+              </strong>
               <span className="stat-label">{stat.label}</span>
             </div>
           ))}
@@ -140,7 +151,7 @@ export default function LandingPage() {
             {CATEGORIES.map(cat => (
               <Link key={cat.id} to={`/courses?cat=${encodeURIComponent(cat.name)}`} className="category-card">
                 <div className="category-card__icon" style={{background:`${cat.color}15`,color:cat.color}}>
-                  <span>{cat.icon}</span>
+                  <GoogleSymbol symbol={cat.icon} size={24} />
                 </div>
                 <div className="category-card__body">
                   <h4>{cat.name}</h4>
@@ -186,15 +197,15 @@ export default function LandingPage() {
               </p>
               <div className="why-features">
                 {[
-                  { icon:'🎥', title:'HD Video Lessons', desc:'Crystal clear 1080p video with subtitles in 30+ languages' },
-                  { icon:'📱', title:'Learn Anywhere', desc:'Mobile apps for iOS and Android — download for offline learning' },
-                  { icon:'📜', title:'Verified Certificates', desc:'Employer-recognized certificates you can share on LinkedIn' },
-                  { icon:'♾️', title:'Lifetime Access', desc:'Buy once, access forever. Including all future updates.' },
-                  { icon:'🤝', title:'Instructor Support', desc:'Direct Q&A with instructors and active community forums' },
-                  { icon:'💰', title:'30-Day Guarantee', desc:'Not satisfied? Full refund within 30 days, no questions asked.' },
+                  { icon:'smart_display', title:'HD Video Lessons', desc:'Crystal clear 1080p video with subtitles in 30+ languages' },
+                  { icon:'devices', title:'Learn Anywhere', desc:'Mobile apps for iOS and Android with offline access on the go.' },
+                  { icon:'workspace_premium', title:'Verified Certificates', desc:'Employer-recognized certificates you can share on LinkedIn.' },
+                  { icon:'all_inclusive', title:'Lifetime Access', desc:'Buy once, access forever, including all future updates.' },
+                  { icon:'support_agent', title:'Instructor Support', desc:'Direct Q&A with instructors and active community forums.' },
+                  { icon:'verified_user', title:'30-Day Guarantee', desc:'Not satisfied? Full refund within 30 days, no questions asked.' },
                 ].map(f => (
                   <div key={f.title} className="why-feature">
-                    <div className="why-feature__icon">{f.icon}</div>
+                    <GoogleSymbol symbol={f.icon} size={24} className="why-feature__icon" />
                     <div>
                       <h4>{f.title}</h4>
                       <p>{f.desc}</p>

@@ -3,6 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ShoppingCart, Trash2, Tag, ArrowRight, Shield } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import { GoogleSymbol } from '../lib/googleIcons';
+import { formatBDT } from '../lib/currency';
+import { applyCourseImageFallback, getCourseImageSource } from '../lib/courseArtwork';
 import Footer from '../components/layout/Footer';
 import './CartPage.css';
 
@@ -30,7 +33,7 @@ export default function CartPage() {
 
         {cart.length === 0 ? (
           <div className="cart-empty">
-            <div style={{ fontSize: '4rem', marginBottom: 'var(--space-4)' }}>🛒</div>
+            <GoogleSymbol symbol="shopping_cart" size={64} color="var(--clr-primary)" style={{ marginBottom: 'var(--space-4)' }} />
             <h2>Your cart is empty</h2>
             <p>Explore our courses and start learning today!</p>
             <Link to="/courses" className="btn btn-primary btn-lg" style={{ marginTop: 'var(--space-6)' }}>
@@ -47,15 +50,18 @@ export default function CartPage() {
               </div>
               {cart.map(course => (
                 <div key={course.id} className="cart-item">
-                  <img src={course.thumbnail} alt={course.title} className="cart-item__img" />
+                  <img
+                    src={getCourseImageSource(course.thumbnail, { title: course.title, category: course.category })}
+                    alt={course.title}
+                    className="cart-item__img"
+                    onError={event => applyCourseImageFallback(event, { title: course.title, category: course.category })}
+                  />
                   <div className="cart-item__info">
                     <Link to={`/courses/${course.id}`} className="cart-item__title">{course.title}</Link>
                     <p className="cart-item__instructor">{course.instructor}</p>
                     <div className="cart-item__meta">
-                      <div className="stars">
-                        {[1,2,3,4,5].map(i => <span key={i} className={`star${i<=Math.round(course.rating)?'':' empty'}`}>★</span>)}
-                      </div>
-                      <span className="text-sm text-muted">({course.reviews?.toLocaleString()})</span>
+                      <span className="text-sm text-muted">Rating: {Number(course.rating || 0).toFixed(1)}</span>
+                      <span className="text-sm text-muted">({course.reviews?.toLocaleString()} reviews)</span>
                       <span className="text-sm text-muted">· {course.duration}</span>
                     </div>
                     <div className="cart-item__tags">
@@ -63,8 +69,8 @@ export default function CartPage() {
                     </div>
                   </div>
                   <div className="cart-item__actions">
-                    <span className="cart-item__price">${course.price}</span>
-                    <span className="cart-item__original">${course.originalPrice}</span>
+                    <span className="cart-item__price">{formatBDT(course.price)}</span>
+                    <span className="cart-item__original">{formatBDT(course.originalPrice)}</span>
                     <button className="btn btn-ghost btn-sm cart-item__remove" onClick={() => removeFromCart(course.id)}>
                       <Trash2 size={15} /> Remove
                     </button>
@@ -79,12 +85,12 @@ export default function CartPage() {
                 <h3>Order Summary</h3>
                 <div className="cart-summary-row">
                   <span>Subtotal ({cart.length} items)</span>
-                  <span>${total.toFixed(2)}</span>
+                  <span>{formatBDT(total)}</span>
                 </div>
                 {couponApplied && (
                   <div className="cart-summary-row cart-summary-row--discount">
                     <span>Coupon (SAVE10)</span>
-                    <span>-${discount.toFixed(2)}</span>
+                    <span>-{formatBDT(discount)}</span>
                   </div>
                 )}
                 <div className="cart-coupon">
@@ -97,11 +103,16 @@ export default function CartPage() {
                     <Tag size={14} /> Apply
                   </button>
                 </div>
-                {couponApplied && <p className="cart-coupon-success">✅ Coupon applied! 10% off.</p>}
+                {couponApplied && (
+                  <p className="cart-coupon-success">
+                    <GoogleSymbol symbol="check_circle" size={16} style={{ marginRight: 6 }} />
+                    Coupon applied! 10% off.
+                  </p>
+                )}
                 <hr className="divider" />
                 <div className="cart-summary-row cart-summary-total">
                   <span>Total</span>
-                  <span>${finalTotal.toFixed(2)}</span>
+                  <span>{formatBDT(finalTotal)}</span>
                 </div>
                 <button
                   className="btn btn-primary btn-lg cart-checkout-btn"

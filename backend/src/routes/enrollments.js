@@ -1,4 +1,5 @@
 const router = require('express').Router();
+
 const prisma = require('../lib/prisma');
 const { authenticate } = require('../lib/auth');
 
@@ -18,20 +19,20 @@ router.get('/', authenticate(), async (req, res) => {
       orderBy: { enrolledAt: 'desc' },
     });
 
-    const mapped = enrollments.map(e => ({
-      id: e.id,
-      courseId: e.courseId,
-      progressPercentage: e.progressPercentage,
-      isCompleted: e.isCompleted,
-      enrolledAt: e.enrolledAt,
+    const mapped = enrollments.map(enrollment => ({
+      id: enrollment.id,
+      courseId: enrollment.courseId,
+      progressPercentage: enrollment.progressPercentage,
+      isCompleted: enrollment.isCompleted,
+      enrolledAt: enrollment.enrolledAt,
       course: {
-        id: e.course.id,
-        title: e.course.title,
-        thumbnail: e.course.thumbnailURL,
-        instructor: `${e.course.instructor.firstName} ${e.course.instructor.lastName}`,
-        lessonsCount: e.course._count.lessons,
-        category: e.course.category || 'Development',
-        duration: `${Math.round(e.course._count.lessons * 0.5)} hours`,
+        id: enrollment.course.id,
+        title: enrollment.course.title,
+        thumbnail: enrollment.course.thumbnailURL,
+        instructor: `${enrollment.course.instructor.firstName} ${enrollment.course.instructor.lastName}`,
+        lessonsCount: enrollment.course._count.lessons,
+        category: enrollment.course.category || 'Development',
+        duration: enrollment.course.totalDuration || `${Math.max(enrollment.course._count.lessons, 1)} lessons`,
       },
     }));
 
@@ -42,17 +43,49 @@ router.get('/', authenticate(), async (req, res) => {
   }
 });
 
-// POST /api/enrollments — enroll in a course
+// POST /api/enrollments — enroll in a free course or a course already paid for
 router.post('/', authenticate(), async (req, res) => {
   const { courseId } = req.body;
   if (!courseId) return res.status(400).json({ success: false, message: 'courseId required' });
 
   try {
-    // Check if already enrolled
-    const existing = await prisma.enrollment.findUnique({
-      where: { userId_courseId: { userId: req.user.id, courseId } },
-    });
-    if (existing) return res.status(409).json({ success: false, message: 'Already enrolled' });
+    const [course, existingEnrollment] = await Promise.all([
+      prisma.course.findUnique({
+        where: { id: courseId },
+        select: { id: true, title: true, price: true, isPublished: true },
+      }),
+      prisma.enrollment.findUnique({
+        where: { userId_courseId: { userId: req.user.id, courseId } },
+      }),
+    ]);
+
+    if (!course || !course.isPublished) {
+      return res.status(404).json({ success: false, message: 'Course not found' });
+    }
+
+    if (existingEnrollment) {
+      return res.status(409).json({ success: false, message: 'Already enrolled' });
+    }
+
+    if (!['admin', 'super_admin'].includes(req.user.role) && Number(course.price || 0) > 0) {
+      const successfulPayment = await prisma.paymentItem.findFirst({
+        where: {
+          courseId,
+          payment: {
+            userId: req.user.id,
+            status: 'PAID',
+          },
+        },
+        select: { id: true },
+      });
+
+      if (!successfulPayment) {
+        return res.status(402).json({
+          success: false,
+          message: 'Payment is required before enrolling in this course',
+        });
+      }
+    }
 
     const enrollment = await prisma.enrollment.create({
       data: { userId: req.user.id, courseId },
@@ -70,6 +103,16 @@ router.put('/:id', authenticate(), async (req, res) => {
   const { progressPercentage, isCompleted } = req.body;
 
   try {
+    const enrollment = await prisma.enrollment.findUnique({
+      where: { id: req.params.id },
+      select: { id: true, userId: true },
+    });
+
+    if (!enrollment) return res.status(404).json({ success: false, message: 'Enrollment not found' });
+    if (!['admin', 'super_admin'].includes(req.user.role) && enrollment.userId !== req.user.id) {
+      return res.status(403).json({ success: false, message: 'Forbidden' });
+    }
+
     const updateData = {};
     if (progressPercentage !== undefined) updateData.progressPercentage = progressPercentage;
     if (isCompleted !== undefined) {
@@ -77,12 +120,12 @@ router.put('/:id', authenticate(), async (req, res) => {
       if (isCompleted) updateData.completedAt = new Date();
     }
 
-    const enrollment = await prisma.enrollment.update({
+    const updatedEnrollment = await prisma.enrollment.update({
       where: { id: req.params.id },
       data: updateData,
     });
 
-    return res.json({ success: true, data: enrollment });
+    return res.json({ success: true, data: updatedEnrollment });
   } catch (err) {
     console.error('[PUT /api/enrollments/:id]', err);
     return res.status(500).json({ success: false, message: 'Internal server error' });

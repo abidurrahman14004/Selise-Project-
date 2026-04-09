@@ -2,39 +2,84 @@ const router = require('express').Router();
 const bcrypt = require('bcryptjs');
 const prisma = require('../lib/prisma');
 const { signToken, authenticate } = require('../lib/auth');
+const { OAuth2Client } = require('google-auth-library');
 
-// POST /api/auth/google (Mock Google Auth for demonstration)
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+
+function normalizeAuthRole(role) {
+  const normalizedRole = String(role || 'student').toLowerCase();
+  if (normalizedRole === 'admin') return 'SUPER_ADMIN';
+  if (normalizedRole === 'super_admin') return 'SUPER_ADMIN';
+  if (normalizedRole === 'instructor') return 'INSTRUCTOR';
+  return 'STUDENT';
+}
+
+function isProfileCompletionRequired(dbRole) {
+  return dbRole === 'INSTRUCTOR';
+}
+
+function mapUserForClient(user) {
+  return {
+    id: user.id,
+    name: `${user.firstName} ${user.lastName}`.trim(),
+    email: user.email,
+    role: user.role.toLowerCase(),
+    avatar: user.avatarURL,
+    bio: user.bio,
+    headline: user.headline,
+    location: user.location,
+    website: user.website,
+    institution: user.institution,
+    graduation: user.graduation,
+    company: user.company,
+    expertise: user.expertise || [],
+    profileCompleted: Boolean(user.profileCompleted),
+    enrolledCourses: user.enrollments ? user.enrollments.map(enrollment => enrollment.courseId) : [],
+    courses: user.courses ? user.courses.map(course => course.id) : [],
+  };
+}
+
+// POST /api/auth/google
 router.post('/google', async (req, res) => {
-  const { email, name, googleId } = req.body;
+  const { credential, role } = req.body;
   
-  if (!email || !name) {
-    return res.status(400).json({ success: false, message: 'Google data missing email or name' });
+  if (!credential) {
+    return res.status(400).json({ success: false, message: 'Missing Google credential' });
   }
 
   try {
+    const ticket = await googleClient.verifyIdToken({
+      idToken: credential,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
+    
+    const payload = ticket.getPayload();
+    const email = payload.email.toLowerCase();
+    const firstName = payload.given_name || '';
+    const lastName = payload.family_name || 'User';
+    const dbRole = normalizeAuthRole(role);
+
     let user = await prisma.user.findUnique({
-      where: { email: email.toLowerCase() },
+      where: { role_email: { role: dbRole, email } },
       include: {
         enrollments: { select: { courseId: true } },
         courses: { select: { id: true } },
       },
     });
 
-    // If user doesn't exist, create them
+    // If user doesn't exist, create them with the default learner role.
+    // Existing accounts always keep the role stored in the database.
     if (!user) {
-      // Create random password hash for Google user
       const passwordHash = await bcrypt.hash(Math.random().toString(36).slice(-8), 12);
-      
-      const [firstName, ...lastNames] = name.split(' ');
-      const lastName = lastNames.join(' ') || 'User';
 
       user = await prisma.user.create({
         data: {
-          email: email.toLowerCase(),
-          passwordHash, // Random pass since they use Google
+          email,
+          passwordHash,
           firstName,
-           lastName,
-          role: 'STUDENT', // Default role
+          lastName,
+          role: dbRole,
+          profileCompleted: !isProfileCompletionRequired(dbRole),
         },
         include: {
           enrollments: { select: { courseId: true } },
@@ -45,15 +90,7 @@ router.post('/google', async (req, res) => {
 
     const token = signToken({ id: user.id, email: user.email, role: user.role.toLowerCase() });
 
-    const userData = {
-      id: user.id,
-      name: `${user.firstName} ${user.lastName}`,
-      email: user.email,
-      role: user.role.toLowerCase(),
-      avatar: user.avatarURL,
-      enrolledCourses: user.enrollments ? user.enrollments.map(e => e.courseId) : [],
-      courses: user.courses ? user.courses.map(c => c.id) : [],
-    };
+    const userData = mapUserForClient(user);
 
     return res.status(200).json({ success: true, data: { user: userData, token } });
   } catch (err) {
@@ -71,17 +108,24 @@ router.post('/register', async (req, res) => {
   }
 
   try {
-    const exists = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
+    const dbRole = normalizeAuthRole(role);
+    const normalizedEmail = email.toLowerCase();
+    const exists = await prisma.user.findUnique({
+      where: { role_email: { role: dbRole, email: normalizedEmail } },
+    });
     if (exists) return res.status(409).json({ success: false, message: 'Email already registered' });
 
     const passwordHash = await bcrypt.hash(password, 12);
+    const profileCompleted = !isProfileCompletionRequired(dbRole);
+
     const user = await prisma.user.create({
       data: {
-        email: email.toLowerCase(),
+        email: normalizedEmail,
         passwordHash,
         firstName,
         lastName,
-        role: role === 'instructor' ? 'INSTRUCTOR' : 'STUDENT',
+        role: dbRole,
+        profileCompleted,
       },
       select: { id: true, email: true, firstName: true, lastName: true, role: true, createdAt: true },
     });
@@ -91,11 +135,21 @@ router.post('/register', async (req, res) => {
     // Return shape the frontend expects
     const userData = {
       id: user.id,
-      name: `${user.firstName} ${user.lastName}`,
+      name: `${user.firstName} ${user.lastName}`.trim(),
       email: user.email,
       role: user.role.toLowerCase(),
       avatar: null,
+      bio: null,
+      headline: null,
+      location: null,
+      website: null,
+      institution: null,
+      graduation: null,
+      company: null,
+      expertise: [],
+      profileCompleted,
       enrolledCourses: [],
+      courses: [],
     };
 
     return res.status(201).json({ success: true, data: { user: userData, token } });
@@ -107,15 +161,16 @@ router.post('/register', async (req, res) => {
 
 // POST /api/auth/login
 router.post('/login', async (req, res) => {
-  const { email, password } = req.body;
+  const { email, password, role } = req.body;
 
-  if (!email || !password) {
-    return res.status(400).json({ success: false, message: 'Email and password required' });
+  if (!email || !password || !role) {
+    return res.status(400).json({ success: false, message: 'Email, password, and account type are required' });
   }
 
   try {
+    const dbRole = normalizeAuthRole(role);
     const user = await prisma.user.findUnique({
-      where: { email: email.toLowerCase() },
+      where: { role_email: { role: dbRole, email: email.toLowerCase() } },
       include: {
         enrollments: { select: { courseId: true } },
         courses: { select: { id: true } },
@@ -130,15 +185,7 @@ router.post('/login', async (req, res) => {
     const token = signToken({ id: user.id, email: user.email, role: user.role.toLowerCase() });
 
     // Match frontend shape exactly
-    const userData = {
-      id: user.id,
-      name: `${user.firstName} ${user.lastName}`,
-      email: user.email,
-      role: user.role.toLowerCase(),
-      avatar: user.avatarURL,
-      enrolledCourses: user.enrollments.map(e => e.courseId),
-      courses: user.courses.map(c => c.id),
-    };
+    const userData = mapUserForClient(user);
 
     return res.status(200).json({ success: true, data: { user: userData, token } });
   } catch (err) {
@@ -164,14 +211,7 @@ router.get('/me', authenticate(), async (req, res) => {
     return res.status(200).json({
       success: true,
       data: {
-        id: user.id,
-        name: `${user.firstName} ${user.lastName}`,
-        email: user.email,
-        role: user.role.toLowerCase(),
-        bio: user.bio,
-        avatar: user.avatarURL,
-        enrolledCourses: user.enrollments.map(e => e.courseId),
-        courses: user.courses.map(c => c.id),
+        ...mapUserForClient(user),
         stats: user._count,
       },
     });

@@ -49,11 +49,23 @@
 .lv-notes { padding: var(--space-6); }
 .lv-notes-tabs { display: flex; gap: var(--space-1); border-bottom: 2px solid var(--clr-border); margin-bottom: var(--space-5); }
 .lv-notes-tab { padding: 0.5rem var(--space-4); font-size: var(--text-sm); font-weight: var(--fw-medium); color: var(--clr-muted); border-bottom: 2px solid transparent; margin-bottom: -2px; transition: var(--transition-fast); }
-.lv-notes-tab:first-child { color: var(--clr-primary); border-bottom-color: var(--clr-primary); }
 .lv-notes-tab:hover { color: var(--clr-primary); }
+.lv-notes-tab.active { color: var(--clr-primary); border-bottom-color: var(--clr-primary); }
+
 .lv-notes-body h3 { font-size: var(--text-xl); }
 .lv-resources { display: flex; flex-direction: column; gap: var(--space-3); }
 .lv-resource-item { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
 
 @media (max-width: 1024px) { .lv-sidebar { width: 280px; } }
 @media (max-width: 768px) { .lv-sidebar { position: absolute; top: 56px; left: 0; bottom: 0; z-index: 40; } .lv-course-title { display: none; } }
+
+/* Markdown Prose */
+.markdown-prose { color: var(--clr-text-secondary); line-height: 1.8; font-size: 15px; }
+.markdown-prose h1, .markdown-prose h2, .markdown-prose h3 { color: var(--clr-text); margin-top: 1.5em; margin-bottom: 0.5em; font-weight: 600; }
+.markdown-prose h3 { font-size: 1.25em; margin-top: 0; }
+.markdown-prose p { margin-bottom: 1em; }
+.markdown-prose ul { list-style: disc; padding-left: 1.5em; margin-bottom: 1em; }
+.markdown-prose ol { list-style: decimal; padding-left: 1.5em; margin-bottom: 1em; }
+.markdown-prose li { margin-bottom: 0.25em; }
+.markdown-prose strong { color: var(--clr-text); }
+.markdown-prose code { background: rgba(0,0,0,0.05); padding: 0.2em 0.4em; border-radius: 3px; font-family: monospace; font-size: 0.9em; }

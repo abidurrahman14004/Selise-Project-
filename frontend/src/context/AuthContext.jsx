@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { clearActiveWorkspace, syncWorkspaceForRole } from '../lib/authRouting';
 
 const AuthContext = createContext(null);
 
@@ -17,6 +18,7 @@ export function AuthProvider({ children }) {
           });
           const data = await res.json();
           if (data.success) {
+            syncWorkspaceForRole(data.data.role);
             setUser(data.data);
           } else {
             localStorage.removeItem('lms_token');
@@ -30,18 +32,19 @@ export function AuthProvider({ children }) {
     initAuth();
   }, []);
 
-  const login = async (email, password) => {
+  const login = async (email, password, role) => {
     setLoading(true);
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({ email, password, role })
       });
       const data = await res.json();
       
       if (data.success) {
         localStorage.setItem('lms_token', data.data.token);
+        syncWorkspaceForRole(data.data.user.role);
         setUser(data.data.user);
         setLoading(false);
         return { success: true, user: data.data.user };
@@ -67,6 +70,7 @@ export function AuthProvider({ children }) {
       
       if (data.success) {
         localStorage.setItem('lms_token', data.data.token);
+        syncWorkspaceForRole(data.data.user.role);
         setUser(data.data.user);
         setLoading(false);
         return { success: true, user: data.data.user };
@@ -92,6 +96,7 @@ export function AuthProvider({ children }) {
       
       if (data.success) {
         localStorage.setItem('lms_token', data.data.token);
+        syncWorkspaceForRole(data.data.user.role);
         setUser(data.data.user);
         setLoading(false);
         return { success: true, user: data.data.user };
@@ -108,14 +113,42 @@ export function AuthProvider({ children }) {
   const logout = () => {
     setUser(null);
     localStorage.removeItem('lms_token');
+    clearActiveWorkspace();
   };
 
   const updateUser = (updates) => {
     setUser(prev => prev ? { ...prev, ...updates } : null);
   };
 
+  const saveProfile = async (updates) => {
+    if (!user?.id) {
+      return { success: false, error: 'You must be signed in to update your profile.' };
+    }
+
+    try {
+      const response = await fetch(`/api/users/${user.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('lms_token')}`,
+        },
+        body: JSON.stringify(updates),
+      });
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        return { success: false, error: data.message || 'Could not update profile.' };
+      }
+
+      updateUser(data.data);
+      return { success: true, user: data.data };
+    } catch (error) {
+      return { success: false, error: 'Network error. Please try again later.' };
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, loginWithGoogle, register, logout, updateUser, isAuthenticated: !!user }}>
+    <AuthContext.Provider value={{ user, loading, login, loginWithGoogle, register, logout, updateUser, saveProfile, isAuthenticated: !!user }}>
       {children}
     </AuthContext.Provider>
   );

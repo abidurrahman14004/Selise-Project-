@@ -4,7 +4,7 @@ const prisma = require('../lib/prisma');
 const { authenticate } = require('../lib/auth');
 
 // GET /api/users — admin only, paginated + search
-router.get('/', authenticate(['admin']), async (req, res) => {
+router.get('/', authenticate(['admin', 'super_admin']), async (req, res) => {
   const { page = 1, limit = 20, role, search } = req.query;
   const skip = (Number(page) - 1) * Number(limit);
   const where = {};
@@ -25,7 +25,9 @@ router.get('/', authenticate(['admin']), async (req, res) => {
         orderBy: { createdAt: 'desc' },
         select: {
           id: true, email: true, firstName: true, lastName: true,
-          role: true, avatarURL: true, bio: true, createdAt: true,
+          role: true, avatarURL: true, bio: true, headline: true, location: true,
+          institution: true, graduation: true, company: true, expertise: true,
+          profileCompleted: true, createdAt: true,
           _count: { select: { enrollments: true, courses: true } },
         },
       }),
@@ -38,6 +40,14 @@ router.get('/', authenticate(['admin']), async (req, res) => {
       email: u.email,
       role: u.role.toLowerCase(),
       avatar: u.avatarURL,
+      bio: u.bio,
+      headline: u.headline,
+      location: u.location,
+      institution: u.institution,
+      graduation: u.graduation,
+      company: u.company,
+      expertise: u.expertise || [],
+      profileCompleted: Boolean(u.profileCompleted),
       joined: u.createdAt,
       courses: u._count.courses + u._count.enrollments,
       status: 'active',
@@ -57,7 +67,7 @@ router.get('/', authenticate(['admin']), async (req, res) => {
 // GET /api/users/:id — self or admin
 router.get('/:id', authenticate(), async (req, res) => {
   const { id } = req.params;
-  if (req.user.id !== id && req.user.role !== 'admin') {
+  if (req.user.id !== id && !['admin', 'super_admin'].includes(req.user.role)) {
     return res.status(403).json({ success: false, message: 'Forbidden' });
   }
 
@@ -66,7 +76,9 @@ router.get('/:id', authenticate(), async (req, res) => {
       where: { id },
       select: {
         id: true, email: true, firstName: true, lastName: true,
-        role: true, bio: true, avatarURL: true, createdAt: true,
+        role: true, bio: true, headline: true, location: true, website: true,
+        institution: true, graduation: true, company: true, expertise: true,
+        profileCompleted: true, avatarURL: true, createdAt: true,
         _count: { select: { enrollments: true, courses: true, certificates: true } },
       },
     });
@@ -80,6 +92,14 @@ router.get('/:id', authenticate(), async (req, res) => {
         email: user.email,
         role: user.role.toLowerCase(),
         bio: user.bio,
+        headline: user.headline,
+        location: user.location,
+        website: user.website,
+        institution: user.institution,
+        graduation: user.graduation,
+        company: user.company,
+        expertise: user.expertise || [],
+        profileCompleted: Boolean(user.profileCompleted),
         avatar: user.avatarURL,
         stats: user._count,
       },
@@ -93,11 +113,25 @@ router.get('/:id', authenticate(), async (req, res) => {
 // PUT /api/users/:id — update profile (self or admin)
 router.put('/:id', authenticate(), async (req, res) => {
   const { id } = req.params;
-  if (req.user.id !== id && req.user.role !== 'admin') {
+  if (req.user.id !== id && !['admin', 'super_admin'].includes(req.user.role)) {
     return res.status(403).json({ success: false, message: 'Forbidden' });
   }
 
-  const { name, bio, avatarURL, password, role } = req.body;
+  const {
+    name,
+    bio,
+    avatarURL,
+    password,
+    role,
+    headline,
+    location,
+    website,
+    institution,
+    graduation,
+    company,
+    expertise,
+    profileCompleted,
+  } = req.body;
   const updateData = {};
 
   if (name) {
@@ -106,15 +140,39 @@ router.put('/:id', authenticate(), async (req, res) => {
     updateData.lastName = parts.slice(1).join(' ') || '';
   }
   if (bio !== undefined) updateData.bio = bio;
+  if (headline !== undefined) updateData.headline = headline;
+  if (location !== undefined) updateData.location = location;
+  if (website !== undefined) updateData.website = website;
+  if (institution !== undefined) updateData.institution = institution;
+  if (graduation !== undefined) updateData.graduation = graduation;
+  if (company !== undefined) updateData.company = company;
+  if (Array.isArray(expertise)) updateData.expertise = expertise.filter(Boolean);
+  if (profileCompleted !== undefined) updateData.profileCompleted = Boolean(profileCompleted);
   if (avatarURL) updateData.avatarURL = avatarURL;
   if (password) updateData.passwordHash = await bcrypt.hash(password, 12);
-  if (role && req.user.role === 'admin') updateData.role = role.toUpperCase();
+  if (role && ['admin', 'super_admin'].includes(req.user.role)) updateData.role = role.toUpperCase();
 
   try {
     const user = await prisma.user.update({
       where: { id },
       data: updateData,
-      select: { id: true, email: true, firstName: true, lastName: true, role: true, bio: true, avatarURL: true },
+      select: {
+        id: true,
+        email: true,
+        firstName: true,
+        lastName: true,
+        role: true,
+        bio: true,
+        headline: true,
+        location: true,
+        website: true,
+        institution: true,
+        graduation: true,
+        company: true,
+        expertise: true,
+        profileCompleted: true,
+        avatarURL: true,
+      },
     });
 
     return res.json({
@@ -126,6 +184,14 @@ router.put('/:id', authenticate(), async (req, res) => {
         email: user.email,
         role: user.role.toLowerCase(),
         bio: user.bio,
+        headline: user.headline,
+        location: user.location,
+        website: user.website,
+        institution: user.institution,
+        graduation: user.graduation,
+        company: user.company,
+        expertise: user.expertise || [],
+        profileCompleted: Boolean(user.profileCompleted),
         avatar: user.avatarURL,
       },
     });
@@ -136,7 +202,7 @@ router.put('/:id', authenticate(), async (req, res) => {
 });
 
 // DELETE /api/users/:id — admin only
-router.delete('/:id', authenticate(['admin']), async (req, res) => {
+router.delete('/:id', authenticate(['admin', 'super_admin']), async (req, res) => {
   try {
     await prisma.user.delete({ where: { id: req.params.id } });
     return res.json({ success: true, message: 'User deleted' });

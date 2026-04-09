@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Clock, CheckCircle, XCircle, Award, ArrowRight, RotateCw } from 'lucide-react';
 import { QUIZ_QUESTIONS } from '../services/mockData';
+import { GoogleSymbol } from '../lib/googleIcons';
 import './QuizPage.css';
 
 export default function QuizPage() {
@@ -48,7 +49,7 @@ export default function QuizPage() {
         <div className={`quiz-result-icon${passed?' quiz-result-icon--pass':''}`}>
           {passed ? <Award size={52}/> : <XCircle size={52}/>}
         </div>
-        <h1>{passed ? '🎉 Congratulations!' : '⚡ Keep Practicing!'}</h1>
+        <h1>{passed ? 'Congratulations!' : 'Keep Practicing!'}</h1>
         <p className="quiz-result-sub">{passed ? 'You passed the quiz!' : 'You need 70% to pass. Try again!'}</p>
         <div className="quiz-score-ring">
           <svg viewBox="0 0 120 120" width="140" height="140">
@@ -77,7 +78,7 @@ export default function QuizPage() {
               <div className="quiz-review-icon">{a.correct ? <CheckCircle size={16}/> : <XCircle size={16}/>}</div>
               <div>
                 <p className="quiz-review-q">Q{i+1}. {a.q}</p>
-                <p className="quiz-review-ans">{a.correct ? 'Correct ✓' : `Wrong — ${QUIZ_QUESTIONS[i].options[QUIZ_QUESTIONS[i].correct]}`}</p>
+                <p className="quiz-review-ans">{a.correct ? 'Correct answer' : `Correct answer: ${QUIZ_QUESTIONS[i].options[QUIZ_QUESTIONS[i].correct]}`}</p>
                 {!a.correct && <p className="quiz-review-exp text-sm">{QUIZ_QUESTIONS[i].explanation}</p>}
               </div>
             </div>
@@ -138,7 +139,10 @@ export default function QuizPage() {
           </div>
           {selected !== null && (
             <div className={`quiz-feedback${selected===q.correct?' quiz-feedback--correct':' quiz-feedback--wrong'}`}>
-              <strong>{selected===q.correct ? '✓ Correct!' : '✗ Incorrect!'}</strong>
+              <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                <GoogleSymbol symbol={selected===q.correct ? 'check_circle' : 'cancel'} size={18} />
+                {selected===q.correct ? 'Correct!' : 'Incorrect!'}
+              </strong>
               <p>{q.explanation}</p>
             </div>
           )}

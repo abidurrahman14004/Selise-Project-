@@ -3,41 +3,195 @@ const bcrypt = require('bcryptjs');
 
 const prisma = new PrismaClient();
 
+function parseDurationToSeconds(rawDuration) {
+  const value = String(rawDuration || '').trim();
+  if (!value.includes(':')) return null;
+  const [minutes, seconds] = value.split(':').map(part => Number.parseInt(part, 10));
+  if (!Number.isFinite(minutes) || !Number.isFinite(seconds)) return null;
+  return (minutes * 60) + seconds;
+}
+
 async function main() {
   console.log('🌱 Seeding database...\n');
 
   // ─── Users ────────────────────────────────────────────
   const adminHash = await bcrypt.hash('password123', 12);
   const admin = await prisma.user.upsert({
-    where: { email: 'admin@lms.com' },
-    update: {},
-    create: { email: 'admin@lms.com', passwordHash: adminHash, firstName: 'Admin', lastName: 'User', role: 'ADMIN' },
+    where: { role_email: { role: 'ADMIN', email: 'admin@lms.com' } },
+    update: {
+      headline: 'Platform Administrator',
+      location: 'Dhaka, Bangladesh',
+      institution: 'University of Dhaka',
+      graduation: 'MBA, 2018',
+      company: 'EduProLMS',
+      expertise: ['Operations', 'Course Quality', 'Analytics'],
+      profileCompleted: true,
+    },
+    create: {
+      email: 'admin@lms.com',
+      passwordHash: adminHash,
+      firstName: 'Mahir',
+      lastName: 'Rahman',
+      role: 'ADMIN',
+      headline: 'Platform Administrator',
+      location: 'Dhaka, Bangladesh',
+      institution: 'University of Dhaka',
+      graduation: 'MBA, 2018',
+      company: 'EduProLMS',
+      expertise: ['Operations', 'Course Quality', 'Analytics'],
+      profileCompleted: true,
+    },
+  });
+
+  await prisma.user.upsert({
+    where: { role_email: { role: 'SUPER_ADMIN', email: 'superadmin@lms.com' } },
+    update: {
+      headline: 'Super Admin and Marketplace Lead',
+      location: 'Dhaka, Bangladesh',
+      institution: 'BUET',
+      graduation: 'BSc in CSE, 2016',
+      company: 'EduProLMS',
+      expertise: ['Marketplace Governance', 'Approval Workflow', 'Payments'],
+      profileCompleted: true,
+    },
+    create: {
+      email: 'superadmin@lms.com',
+      passwordHash: adminHash,
+      firstName: 'Shakib',
+      lastName: 'Hasan',
+      role: 'SUPER_ADMIN',
+      headline: 'Super Admin and Marketplace Lead',
+      location: 'Dhaka, Bangladesh',
+      institution: 'BUET',
+      graduation: 'BSc in CSE, 2016',
+      company: 'EduProLMS',
+      expertise: ['Marketplace Governance', 'Approval Workflow', 'Payments'],
+      profileCompleted: true,
+    },
   });
 
   const instrHash = await bcrypt.hash('password123', 12);
   const instructor = await prisma.user.upsert({
-    where: { email: 'instructor@lms.com' },
-    update: {},
-    create: { email: 'instructor@lms.com', passwordHash: instrHash, firstName: 'Dr. Sarah', lastName: 'Chen', role: 'INSTRUCTOR', bio: 'Senior Software Engineer & Educator | 15+ years experience' },
+    where: { role_email: { role: 'INSTRUCTOR', email: 'instructor@lms.com' } },
+    update: {
+      bio: 'Senior software engineer and educator focused on practical web engineering.',
+      headline: 'Lead Software Engineer and Instructor',
+      location: 'Dhaka, Bangladesh',
+      website: 'https://eduprolms.example/instructors/sarah-chen',
+      institution: 'Massachusetts Institute of Technology',
+      graduation: 'MSc in Computer Science, 2012',
+      company: 'Selise Digital Platforms',
+      expertise: ['React', 'Node.js', 'System Design'],
+      profileCompleted: true,
+    },
+    create: {
+      email: 'instructor@lms.com',
+      passwordHash: instrHash,
+      firstName: 'Dr. Sarah',
+      lastName: 'Chen',
+      role: 'INSTRUCTOR',
+      bio: 'Senior software engineer and educator focused on practical web engineering.',
+      headline: 'Lead Software Engineer and Instructor',
+      location: 'Dhaka, Bangladesh',
+      website: 'https://eduprolms.example/instructors/sarah-chen',
+      institution: 'Massachusetts Institute of Technology',
+      graduation: 'MSc in Computer Science, 2012',
+      company: 'Selise Digital Platforms',
+      expertise: ['React', 'Node.js', 'System Design'],
+      profileCompleted: true,
+    },
   });
 
   const instructor2 = await prisma.user.upsert({
-    where: { email: 'marco@lms.com' },
-    update: {},
-    create: { email: 'marco@lms.com', passwordHash: instrHash, firstName: 'Marco', lastName: 'Rivera', role: 'INSTRUCTOR' },
+    where: { role_email: { role: 'INSTRUCTOR', email: 'marco@lms.com' } },
+    update: {
+      bio: 'Product designer helping learners translate ideas into polished digital interfaces.',
+      headline: 'Senior Product Designer',
+      location: 'Chattogram, Bangladesh',
+      website: 'https://eduprolms.example/instructors/marco-rivera',
+      institution: 'Parsons School of Design',
+      graduation: 'BFA in Communication Design, 2014',
+      company: 'Design Systems Studio',
+      expertise: ['UI Design', 'UX Research', 'Figma'],
+      profileCompleted: true,
+    },
+    create: {
+      email: 'marco@lms.com',
+      passwordHash: instrHash,
+      firstName: 'Marco',
+      lastName: 'Rivera',
+      role: 'INSTRUCTOR',
+      bio: 'Product designer helping learners translate ideas into polished digital interfaces.',
+      headline: 'Senior Product Designer',
+      location: 'Chattogram, Bangladesh',
+      website: 'https://eduprolms.example/instructors/marco-rivera',
+      institution: 'Parsons School of Design',
+      graduation: 'BFA in Communication Design, 2014',
+      company: 'Design Systems Studio',
+      expertise: ['UI Design', 'UX Research', 'Figma'],
+      profileCompleted: true,
+    },
   });
 
   const instructor3 = await prisma.user.upsert({
-    where: { email: 'james@lms.com' },
-    update: {},
-    create: { email: 'james@lms.com', passwordHash: instrHash, firstName: 'Prof. James', lastName: 'Okonkwo', role: 'INSTRUCTOR' },
+    where: { role_email: { role: 'INSTRUCTOR', email: 'james@lms.com' } },
+    update: {
+      bio: 'Cloud and data instructor with a strong focus on production-ready architecture.',
+      headline: 'Principal Cloud Architect',
+      location: 'Sylhet, Bangladesh',
+      website: 'https://eduprolms.example/instructors/james-okonkwo',
+      institution: 'University of Lagos',
+      graduation: 'BSc in Computer Engineering, 2010',
+      company: 'CloudScale Labs',
+      expertise: ['AWS', 'Python', 'Machine Learning'],
+      profileCompleted: true,
+    },
+    create: {
+      email: 'james@lms.com',
+      passwordHash: instrHash,
+      firstName: 'Prof. James',
+      lastName: 'Okonkwo',
+      role: 'INSTRUCTOR',
+      bio: 'Cloud and data instructor with a strong focus on production-ready architecture.',
+      headline: 'Principal Cloud Architect',
+      location: 'Sylhet, Bangladesh',
+      website: 'https://eduprolms.example/instructors/james-okonkwo',
+      institution: 'University of Lagos',
+      graduation: 'BSc in Computer Engineering, 2010',
+      company: 'CloudScale Labs',
+      expertise: ['AWS', 'Python', 'Machine Learning'],
+      profileCompleted: true,
+    },
   });
 
   const studHash = await bcrypt.hash('password123', 12);
   const student = await prisma.user.upsert({
-    where: { email: 'student@lms.com' },
-    update: {},
-    create: { email: 'student@lms.com', passwordHash: studHash, firstName: 'Alex', lastName: 'Johnson', role: 'STUDENT' },
+    where: { role_email: { role: 'STUDENT', email: 'student@lms.com' } },
+    update: {
+      bio: 'Aspiring software engineer building modern web applications.',
+      headline: 'Learner and Junior Web Developer',
+      location: 'Dhaka, Bangladesh',
+      institution: 'North South University',
+      graduation: 'BSc in CSE, 2026',
+      company: 'Student',
+      expertise: ['React Basics', 'JavaScript'],
+      profileCompleted: true,
+    },
+    create: {
+      email: 'student@lms.com',
+      passwordHash: studHash,
+      firstName: 'Abidur',
+      lastName: 'Rahman',
+      role: 'STUDENT',
+      bio: 'Aspiring software engineer building modern web applications.',
+      headline: 'Learner and Junior Web Developer',
+      location: 'Dhaka, Bangladesh',
+      institution: 'North South University',
+      graduation: 'BSc in CSE, 2026',
+      company: 'Student',
+      expertise: ['React Basics', 'JavaScript'],
+      profileCompleted: true,
+    },
   });
 
   // ─── Courses (matching mockData.js) ───────────────────
@@ -172,8 +326,34 @@ async function main() {
 
   const createdCourses = [];
   for (const courseData of coursesData) {
-    const course = await prisma.course.create({ data: courseData });
+    const course = await prisma.course.create({
+      data: {
+        ...courseData,
+        approvalStatus: 'APPROVED',
+        approvedAt: new Date(),
+        approvedById: admin.id,
+      },
+    });
     createdCourses.push(course);
+
+    const lessonRows = (courseData.curriculum || []).flatMap((section, sectionIndex) =>
+      (section.lessons || []).map((lesson, lessonIndex) => ({
+        courseId: course.id,
+        title: lesson.title,
+        description: section.section,
+        orderIndex: (sectionIndex * 100) + lessonIndex + 1,
+        duration: parseDurationToSeconds(lesson.duration),
+        contentType: lesson.type === 'quiz' ? 'QUIZ' : lesson.type === 'pdf' ? 'PDF' : 'VIDEO',
+        videoURL: lesson.type === 'video' ? `https://samplelib.com/lib/preview/mp4/sample-5s.mp4` : null,
+        mediaURL: lesson.type === 'pdf' ? 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' : null,
+        markdownContent: `## ${lesson.title}\n\nএই লেসনের মূল পয়েন্টগুলো এখানে দেওয়া আছে।\n\n- গুরুত্বপূর্ণ ধারণা ১\n- গুরুত্বপূর্ণ ধারণা ২\n- অনুশীলন কাজ সম্পন্ন করুন`,
+        isPublished: true,
+      }))
+    );
+
+    if (lessonRows.length) {
+      await prisma.lesson.createMany({ data: lessonRows });
+    }
   }
 
   // ─── Enroll student (courses 1 and 3, matching mockData) ──
@@ -189,6 +369,7 @@ async function main() {
   console.log('  Student:    student@lms.com / password123');
   console.log('  Instructor: instructor@lms.com / password123');
   console.log('  Admin:      admin@lms.com / password123\n');
+  console.log('  SuperAdmin: superadmin@lms.com / password123\n');
 }
 
 main()

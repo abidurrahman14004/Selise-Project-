@@ -52,6 +52,7 @@ router.get('/', authenticate(), async (req, res) => {
       id: c.id,
       verificationUUID: c.verificationUUID,
       issueDate: c.issueDate,
+      courseId: c.course.id,
       course: {
         id: c.course.id,
         title: c.course.title,
@@ -75,8 +76,14 @@ router.get('/:id', async (req, res) => {
       include: {
         user: { select: { firstName: true, lastName: true, email: true } },
         course: {
-          select: { title: true, thumbnailURL: true },
-          include: { instructor: { select: { firstName: true, lastName: true } } },
+          select: {
+            id: true,
+            title: true,
+            thumbnailURL: true,
+            totalDuration: true,
+            instructor: { select: { firstName: true, lastName: true } },
+            _count: { select: { lessons: true } },
+          },
         },
       },
     });
@@ -89,7 +96,11 @@ router.get('/:id', async (req, res) => {
         id: certificate.id,
         verificationUUID: certificate.verificationUUID,
         issueDate: certificate.issueDate,
+        courseId: certificate.course.id,
+        courseDuration: certificate.course.totalDuration,
+        lessonsCount: certificate.course._count.lessons,
         studentName: `${certificate.user.firstName} ${certificate.user.lastName}`,
+        studentEmail: certificate.user.email,
         courseTitle: certificate.course.title,
         instructor: `${certificate.course.instructor.firstName} ${certificate.course.instructor.lastName}`,
       },

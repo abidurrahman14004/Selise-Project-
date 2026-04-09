@@ -12,9 +12,9 @@
 .cb-step--active span { color: var(--clr-primary); font-weight: var(--fw-semibold); }
 .cb-step--done .cb-step-num { background: var(--clr-success); border-color: var(--clr-success); color: white; }
 .cb-step--done span { color: var(--clr-success); }
-.cb-body { display: grid; grid-template-columns: 1fr 260px; gap: var(--space-8); padding: var(--space-8) 0 var(--space-16); align-items: flex-start; }
+.cb-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 300px); gap: var(--space-6); padding: var(--space-8) 0 var(--space-16); align-items: flex-start; }
 .cb-main { display: flex; flex-direction: column; gap: var(--space-5); }
-.cb-section-card { background: white; border: 1px solid var(--clr-border); border-radius: var(--radius-xl); padding: var(--space-7); display: flex; flex-direction: column; gap: var(--space-6); }
+.cb-section-card { background: white; border: 1px solid var(--clr-border); border-radius: var(--radius-xl); padding: var(--space-7); display: flex; flex-direction: column; gap: var(--space-6); overflow: hidden; }
 .cb-section-card h2 { font-size: var(--text-xl); }
 .cb-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-5); }
 .cb-list-section { display: flex; flex-direction: column; gap: var(--space-3); border-top: 1px solid var(--clr-border); padding-top: var(--space-5); }
@@ -43,7 +43,7 @@
 .cb-check-icon { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--clr-border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .cb-checklist-item.done .cb-check-icon { background: var(--clr-success); border-color: var(--clr-success); color: white; }
 .cb-nav-btns { display: flex; align-items: center; gap: var(--space-4); }
-.cb-tips { position: sticky; top: calc(var(--navbar-height) + var(--space-6)); }
+.cb-tips { position: sticky; top: calc(var(--navbar-height) + var(--space-6)); width: 100%; }
 .cb-tips-card { background: linear-gradient(135deg, var(--clr-primary-bg), white); border: 1px solid var(--clr-primary-border); border-radius: var(--radius-xl); padding: var(--space-5); }
 .cb-tips-card h4 { font-size: var(--text-sm); font-weight: var(--fw-semibold); margin-bottom: var(--space-4); color: var(--clr-primary-dark); }
 .cb-tips-list { display: flex; flex-direction: column; gap: var(--space-3); padding-left: var(--space-4); }

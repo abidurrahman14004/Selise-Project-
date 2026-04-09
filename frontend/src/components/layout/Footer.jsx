@@ -1,6 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { GraduationCap, Send, Link as LinkIcon, Code, Video, Mail } from 'lucide-react';
+import { GoogleSymbol } from '../../lib/googleIcons';
+import BrandWordmark from '../ui/BrandWordmark';
+import { APP_NAME } from '../../lib/brand';
 import './Footer.css';
 
 const FOOTER_LINKS = {
@@ -40,7 +43,7 @@ export default function Footer() {
           <div className="footer__brand">
             <Link to="/" className="footer__logo">
               <div className="footer__logo-icon"><GraduationCap size={20} /></div>
-              <span>EduPro<span>LMS</span></span>
+              <BrandWordmark light />
             </Link>
             <p className="footer__tagline">
               Empowering learners worldwide with world-class online education. Learn at your own pace, from anywhere.
@@ -78,11 +81,11 @@ export default function Footer() {
 
       <div className="footer__bottom">
         <div className="container footer__bottom-inner">
-          <p className="footer__copy">© {new Date().getFullYear()} EduProLMS. All rights reserved.</p>
+          <p className="footer__copy">© {new Date().getFullYear()} {APP_NAME}. All rights reserved.</p>
           <div className="footer__stats">
-            <span>🌍 10M+ Learners</span>
-            <span>📚 50K+ Courses</span>
-            <span>⭐ 4.8 Avg Rating</span>
+            <span><GoogleSymbol symbol="public" size={16} style={{ marginRight: 6 }} />10M+ Learners</span>
+            <span><GoogleSymbol symbol="menu_book" size={16} style={{ marginRight: 6 }} />50K+ Courses</span>
+            <span><GoogleSymbol symbol="workspace_premium" size={16} style={{ marginRight: 6 }} />4.8 Avg Rating</span>
           </div>
         </div>
       </div>

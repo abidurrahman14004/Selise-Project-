@@ -1,31 +1,97 @@
-import React, { useState } from 'react';
-import { Users, BookOpen, DollarSign, BarChart2, Shield, AlertTriangle, CheckCircle, XCircle, Search, Eye } from 'lucide-react';
-import { COURSES } from '../services/mockData';
+import React, { useState, useEffect } from 'react';
+import { Users, BookOpen, CreditCard, BarChart2, Shield, AlertTriangle, CheckCircle, XCircle, Search, Eye } from 'lucide-react';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { formatBDT } from '../lib/currency';
 import Footer from '../components/layout/Footer';
 import './AdminPanel.css';
 
 const ADMIN_USERS = [
-  { id:1, name:'Alex Johnson', email:'alex@mail.com', role:'student', status:'active', joined:'Jan 2025', courses:3 },
-  { id:2, name:'Dr. Sarah Chen', email:'sarah@mail.com', role:'instructor', status:'active', joined:'Aug 2024', courses:5 },
-  { id:3, name:'Marcus Lee', email:'marcus@mail.com', role:'student', status:'suspended', joined:'Mar 2025', courses:1 },
-  { id:4, name:'Priya Sharma', email:'priya@mail.com', role:'student', status:'active', joined:'Feb 2025', courses:2 },
-  { id:5, name:'Emma Williams', email:'emma@mail.com', role:'instructor', status:'pending', joined:'Apr 2025', courses:0 },
+  { id:1, name:'Abidur Rahman', email:'abidur@mail.com', role:'student', status:'active', joined:'Jan 2025', courses:3 },
+  { id:2, name:'Sadia Akter', email:'sadia@mail.com', role:'instructor', status:'active', joined:'Aug 2024', courses:5 },
+  { id:3, name:'Farhan Ahmed', email:'farhan@mail.com', role:'student', status:'suspended', joined:'Mar 2025', courses:1 },
+  { id:4, name:'Nusrat Jahan', email:'nusrat@mail.com', role:'student', status:'active', joined:'Feb 2025', courses:2 },
+  { id:5, name:'Tanvir Hasan', email:'tanvir@mail.com', role:'instructor', status:'pending', joined:'Apr 2025', courses:0 },
+];
+
+const ADMIN_ANALYTICS = [
+  { month: 'Jan', users: 4000, revenue: 12000 },
+  { month: 'Feb', users: 5000, revenue: 15000 },
+  { month: 'Mar', users: 6500, revenue: 25000 },
+  { month: 'Apr', users: 8000, revenue: 38000 },
+  { month: 'May', users: 9500, revenue: 52000 },
+  { month: 'Jun', users: 12483, revenue: 84200 },
 ];
 
 export default function AdminPanel() {
   const [activeTab, setActiveTab] = useState('overview');
   const [userSearch, setUserSearch] = useState('');
+  const [statsData, setStatsData] = useState(null);
+  const [users, setUsers] = useState(ADMIN_USERS);
+  const [courses, setCourses] = useState([]);
+  const [pendingCourses, setPendingCourses] = useState([]);
 
-  const filteredUsers = ADMIN_USERS.filter(u =>
+  useEffect(() => {
+    const fetchAdminStats = async () => {
+      try {
+        const token = localStorage.getItem('lms_token');
+        const [statsRes, usersRes, coursesRes, pendingRes] = await Promise.all([
+          fetch('/api/admin/stats', { headers: { 'Authorization': `Bearer ${token}` } }),
+          fetch('/api/admin/users?limit=100', { headers: { 'Authorization': `Bearer ${token}` } }),
+          fetch('/api/admin/courses', { headers: { 'Authorization': `Bearer ${token}` } }),
+          fetch('/api/admin/courses/pending', { headers: { 'Authorization': `Bearer ${token}` } }),
+        ]);
+
+        const stats = await statsRes.json();
+        const usersPayload = await usersRes.json();
+        const coursesPayload = await coursesRes.json();
+        const pendingPayload = await pendingRes.json();
+
+        if (stats.success) setStatsData(stats.data);
+        if (usersPayload.success) setUsers(usersPayload.data);
+        if (coursesPayload.success) setCourses(coursesPayload.data);
+        if (pendingPayload.success) setPendingCourses(pendingPayload.data);
+      } catch (err) {
+        console.error(err);
+      }
+    };
+    fetchAdminStats();
+  }, []);
+
+  const filteredUsers = users.filter(u =>
     u.name.toLowerCase().includes(userSearch.toLowerCase()) ||
     u.email.toLowerCase().includes(userSearch.toLowerCase())
   );
 
+  const handleCourseApproval = async (courseId, action) => {
+    try {
+      const res = await fetch(`/api/admin/courses/${courseId}/approval`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('lms_token')}`,
+        },
+        body: JSON.stringify({ action }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.message || 'Could not update course approval');
+
+      setPendingCourses(prev => prev.filter(course => course.id !== courseId));
+      setCourses(prev => prev.map(course => (
+        course.id === courseId
+          ? { ...course, approvalStatus: action === 'approve' ? 'approved' : 'rejected', isPublished: action === 'approve' }
+          : course
+      )));
+    } catch (err) {
+      console.error(err);
+      alert(err.message || 'Could not update course approval');
+    }
+  };
+
   const STATS = [
-    { icon:<Users size={22}/>, bg:'var(--clr-primary-bg)', color:'var(--clr-primary)', label:'Total Users', value:'12,483', change:'+234 this week' },
-    { icon:<BookOpen size={22}/>, bg:'#ECFDF5', color:'var(--clr-success)', label:'Total Courses', value:'1,842', change:'+12 pending review' },
-    { icon:<DollarSign size={22}/>, bg:'#FFFBEB', color:'var(--clr-warning)', label:'Monthly Revenue', value:'$84,200', change:'+18% vs last month' },
-    { icon:<BarChart2 size={22}/>, bg:'#F5F3FF', color:'var(--clr-accent)', label:'Active Sessions', value:'3,241', change:'Right now' },
+    { icon:<Users size={22}/>, bg:'var(--clr-primary-bg)', color:'var(--clr-primary)', label:'Total Users', value:(statsData?.totalUsers || 12483).toLocaleString(), change:'+234 this week' },
+    { icon:<BookOpen size={22}/>, bg:'#ECFDF5', color:'var(--clr-success)', label:'Total Courses', value:(statsData?.totalCourses || 1842).toLocaleString(), change:'+12 pending review' },
+    { icon:<CreditCard size={22}/>, bg:'#FFFBEB', color:'var(--clr-warning)', label:'Total Revenue', value:formatBDT(statsData?.totalRevenue || 84200), change:'+18% vs last month' },
+    { icon:<BarChart2 size={22}/>, bg:'#F5F3FF', color:'var(--clr-accent)', label:'Active Sessions', value:(statsData?.activeSessions || 3241).toLocaleString(), change:'Right now' },
   ];
 
   return (
@@ -70,6 +136,33 @@ export default function AdminPanel() {
         {/* Overview */}
         {activeTab === 'overview' && (
           <div className="admin-overview">
+            <div className="admin-card" style={{gridColumn: '1 / -1'}}>
+              <div className="admin-card-header"><h3>Platform Growth & Revenue</h3></div>
+              <div style={{ width: '100%', height: 350, marginTop: 'var(--space-4)', padding: '0 var(--space-4)' }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={statsData?.monthlyRevenue || ADMIN_ANALYTICS} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="var(--clr-primary)" stopOpacity={0.3}/>
+                        <stop offset="95%" stopColor="var(--clr-primary)" stopOpacity={0}/>
+                      </linearGradient>
+                      <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="var(--clr-success)" stopOpacity={0.3}/>
+                        <stop offset="95%" stopColor="var(--clr-success)" stopOpacity={0}/>
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--clr-border)" />
+                    <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{fontSize: 12, fill: 'var(--clr-muted)'}} />
+                    <YAxis yAxisId="left" axisLine={false} tickLine={false} tick={{fontSize: 12, fill: 'var(--clr-muted)'}} />
+                    <YAxis yAxisId="right" orientation="right" axisLine={false} tickLine={false} tick={{fontSize: 12, fill: 'var(--clr-muted)'}} tickFormatter={(val) => `৳${Math.round(val / 1000)}k`} />
+                    <Tooltip contentStyle={{ borderRadius: '8px', border: '1px solid var(--clr-border)', boxShadow: 'var(--shadow-lg)' }} />
+                    <Area yAxisId="left" type="monotone" dataKey="users" stroke="var(--clr-primary)" fillOpacity={1} fill="url(#colorUsers)" name="Active Users" />
+                    <Area yAxisId="right" type="monotone" dataKey="revenue" stroke="var(--clr-success)" fillOpacity={1} fill="url(#colorRev)" name="Revenue (BDT)" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
             <div className="admin-card">
               <div className="admin-card-header"><h3>Platform Health</h3></div>
               <div className="admin-health-list">
@@ -92,10 +185,10 @@ export default function AdminPanel() {
             </div>
 
             <div className="admin-card">
-              <div className="admin-card-header"><h3>Pending Actions</h3><span className="badge badge-danger">3</span></div>
+              <div className="admin-card-header"><h3>Pending Actions</h3><span className="badge badge-danger">{pendingCourses.length}</span></div>
               <div className="admin-pending-list">
                 {[
-                  {icon:<BookOpen size={16}/>,text:'5 courses pending review',action:'Review',color:'var(--clr-primary)'},
+                  {icon:<BookOpen size={16}/>,text:`${pendingCourses.length} courses pending review`,action:'Review',color:'var(--clr-primary)'},
                   {icon:<Users size={16}/>,text:'2 instructor applications',action:'Approve',color:'var(--clr-success)'},
                   {icon:<AlertTriangle size={16}/>,text:'1 reported course flagged',action:'Investigate',color:'var(--clr-danger)'},
                 ].map((p,i)=>(
@@ -161,9 +254,9 @@ export default function AdminPanel() {
           <div className="admin-card">
             <div className="admin-card-header"><h3>All Courses</h3><button className="btn btn-primary btn-sm">Export CSV</button></div>
             <table className="admin-table">
-              <thead><tr><th>Course</th><th>Instructor</th><th>Students</th><th>Rating</th><th>Revenue</th><th>Status</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Course</th><th>Instructor</th><th>Students</th><th>Revenue</th><th>Status</th><th>Approval</th><th>Actions</th></tr></thead>
               <tbody>
-                {COURSES.map(c=>(
+                {courses.map(c=>(
                   <tr key={c.id}>
                     <td>
                       <div style={{display:'flex',alignItems:'center',gap:'var(--space-3)'}}>
@@ -173,12 +266,15 @@ export default function AdminPanel() {
                     </td>
                     <td className="text-sm">{c.instructor}</td>
                     <td className="text-sm">{c.students.toLocaleString()}</td>
-                    <td><span style={{color:'var(--clr-warning)',fontWeight:700}}>★ {c.rating}</span></td>
-                    <td className="text-sm"><strong>${(c.price*c.students*0.3).toLocaleString(undefined,{maximumFractionDigits:0})}</strong></td>
-                    <td><span className="badge badge-success">Published</span></td>
+                    <td className="text-sm"><strong>{formatBDT(c.revenue || 0)}</strong></td>
+                    <td><span className={`badge${c.isPublished ? ' badge-success' : ' badge-warning'}`}>{c.isPublished ? 'Published' : 'Draft'}</span></td>
+                    <td><span className={`badge${c.approvalStatus === 'approved' ? ' badge-success' : c.approvalStatus === 'rejected' ? ' badge-danger' : ' badge-warning'}`}>{c.approvalStatus || 'approved'}</span></td>
                     <td>
                       <div style={{display:'flex',gap:'var(--space-2)'}}>
                         <button className="btn btn-ghost btn-sm"><Eye size={13}/></button>
+                        {c.approvalStatus === 'pending' && (
+                          <button className="btn btn-primary btn-sm admin-action-btn" onClick={() => handleCourseApproval(c.id, 'approve')}>Approve</button>
+                        )}
                         <button className="btn btn-danger btn-sm admin-action-btn">Remove</button>
                       </div>
                     </td>
@@ -195,7 +291,7 @@ export default function AdminPanel() {
             <div className="admin-card">
               <div className="admin-card-header"><h3>Revenue Breakdown</h3></div>
               <div style={{padding:'var(--space-6)'}}>
-                {[{label:'Course Sales',pct:72,val:'$60,624'},{label:'Platform Fees (30%)',pct:22,val:'$18,524'},{label:'Refunds',pct:6,val:'$5,052'}].map(r=>(
+                {[{label:'Course Sales',pct:72,val:'৳60,624'},{label:'Platform Fees (30%)',pct:22,val:'৳18,524'},{label:'Refunds',pct:6,val:'৳5,052'}].map(r=>(
                   <div key={r.label} style={{marginBottom:'var(--space-5)'}}>
                     <div style={{display:'flex',justifyContent:'space-between',marginBottom:'var(--space-2)'}}>
                       <span className="text-sm">{r.label}</span>
@@ -211,11 +307,11 @@ export default function AdminPanel() {
             <div className="admin-card">
               <div className="admin-card-header"><h3>Top Earning Courses</h3></div>
               <div style={{padding:'var(--space-5)',display:'flex',flexDirection:'column',gap:'var(--space-4)'}}>
-                {COURSES.slice(0,4).map((c,i)=>(
+                {courses.slice(0,4).map((c,i)=>(
                   <div key={c.id} style={{display:'flex',alignItems:'center',gap:'var(--space-3)'}}>
                     <span style={{width:24,height:24,background:'var(--clr-primary-bg)',borderRadius:'50%',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'var(--text-xs)',fontWeight:700,color:'var(--clr-primary)',flexShrink:0}}>#{i+1}</span>
                     <span className="text-sm" style={{flex:1}}>{c.title.slice(0,30)}…</span>
-                    <strong className="text-sm">${(c.price*c.students*0.3/1000).toFixed(0)}K</strong>
+                    <strong className="text-sm">৳{Math.round((c.revenue || 0) / 1000)}K</strong>
                   </div>
                 ))}
               </div>
